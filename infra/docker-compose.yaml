@@ -1,0 +1,50 @@
+services:
+  service:
+    networks:
+      - default
+    build:
+      context: ../service
+      dockerfile: Dockerfile
+    container_name: service
+    restart: always
+
+  promtail:
+    image: grafana/promtail:latest
+    container_name: promtail
+    networks:
+      - default
+    volumes:
+      - ./promtail-config.yaml:/etc/promtail/config.yml
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: -config.file=/etc/promtail/config.yml
+    restart: always
+
+  loki:
+    image: grafana/loki:latest
+    container_name: loki
+    networks:
+      - default
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki-config.yaml:/etc/loki/local-config.yaml
+    command: -config.file=/etc/loki/local-config.yaml
+    restart: always
+
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    networks:
+      - default
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=test
+    restart: always
+
+networks:
+  default:
